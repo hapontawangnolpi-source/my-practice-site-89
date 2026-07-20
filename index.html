@@ -1,0 +1,346 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spend Billions - Real Life Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f4f6f8;
+            color: #333;
+            padding-bottom: 50px;
+        }
+        header {
+            background: #2c3e50;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .balance-container {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2ecc71;
+            margin-top: 10px;
+        }
+        .filter-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: #ecf0f1;
+        }
+        .filter-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background: #bdc3c7;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        .card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+        .card .price {
+            color: #27ae60;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        .btn {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+        .btn-buy { background: #2ecc71; }
+        .btn-sell { background: #e74c3c; }
+        .btn-buy:disabled, .btn-sell:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .count {
+            grid-column: span 2;
+            margin-top: 5px;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Real-Life Spending Simulator</h1>
+        <div class="balance-container">
+            Remaining: $<span id="balance">100,000,000,000</span>
+        </div>
+    </header>
+
+    <div class="filter-container" id="filters"></div>
+
+    <div class="grid" id="items-grid"></div>
+
+    <script>
+        const initialMoney = 100000000000;
+        let money = initialMoney;
+
+        // List of over 100 real-life items
+        const items = [
+            // Food & Everyday Items
+            { id: 1, name: "Single Cheeto", price: 1, icon: "🧀", category: "Everyday" },
+            { id: 2, name: "Bottle of Water", price: 2, icon: "💧", category: "Everyday" },
+            { id: 3, name: "Fast Food Meal", price: 10, icon: "🍔", category: "Everyday" },
+            { id: 4, name: "Movie Ticket", price: 15, icon: "🎟️", category: "Everyday" },
+            { id: 5, name: "Book", price: 20, icon: "📚", category: "Everyday" },
+            { id: 6, name: "Video Game", price: 70, icon: "🎮", category: "Everyday" },
+            { id: 7, name: "Pair of Sneakers", price: 120, icon: "👟", category: "Everyday" },
+            { id: 8, name: "Grocery Haul", price: 250, icon: "🛒", category: "Everyday" },
+            { id: 9, name: "Designer Sunglasses", price: 400, icon: "🕶️", category: "Everyday" },
+            { id: 10, name: "Espresso Machine", price: 600, icon: "☕", category: "Everyday" },
+            { id: 11, name: "Year of Netflix", price: 240, icon: "📺", category: "Everyday" },
+            { id: 12, name: "Gym Membership (1 yr)", price: 600, icon: "🏋️", category: "Everyday" },
+            { id: 13, name: "Electric Scooter", price: 500, icon: "🛴", category: "Everyday" },
+            { id: 14, name: "Air Conditioner", price: 350, icon: "❄️", category: "Everyday" },
+            { id: 15, name: "Bicycle", price: 300, icon: "🚲", category: "Everyday" },
+
+            // Tech & Electronics
+            { id: 16, name: "AirPods Pro", price: 250, icon: "🎧", category: "Tech" },
+            { id: 17, name: "Apple Watch", price: 400, icon: "⌚", category: "Tech" },
+            { id: 18, name: "PlayStation 5", price: 500, icon: "🎮", category: "Tech" },
+            { id: 19, name: "4K Smart TV", price: 800, icon: "📺", category: "Tech" },
+            { id: 20, name: "iPhone 15 Pro", price: 1000, icon: "📱", category: "Tech" },
+            { id: 21, name: "High-End Gaming PC", price: 2500, icon: "🖥️", category: "Tech" },
+            { id: 22, name: "MacBook Pro", price: 3000, icon: "💻", category: "Tech" },
+            { id: 23, name: "DSLR Camera", price: 1500, icon: "📷", category: "Tech" },
+            { id: 24, name: "VR Headset", price: 500, icon: "🥽", category: "Tech" },
+            { id: 25, name: "Drone", price: 1200, icon: "🚁", category: "Tech" },
+            { id: 26, name: "Home Theater System", price: 5000, icon: "🔊", category: "Tech" },
+            { id: 27, name: "3D Printer", price: 800, icon: "🖨️", category: "Tech" },
+            { id: 28, name: "Pro Studio Microphone", price: 400, icon: "🎙️", category: "Tech" },
+
+            // Vehicles
+            { id: 29, name: "Used Honda Civic", price: 12000, icon: "🚗", category: "Vehicles" },
+            { id: 30, name: "Harley-Davidson Motorcycle", price: 20000, icon: "🏍️", category: "Vehicles" },
+            { id: 31, name: "Tesla Model 3", price: 40000, icon: "⚡", category: "Vehicles" },
+            { id: 32, name: "Pickup Truck", price: 55000, icon: "🛻", category: "Vehicles" },
+            { id: 33, name: "Porsche 911", price: 120000, icon: "🏎️", category: "Vehicles" },
+            { id: 34, name: "Ferrari F8", price: 280000, icon: "🏎️", category: "Vehicles" },
+            { id: 35, name: "Lamborghini Aventador", price: 500000, icon: "🏎️", category: "Vehicles" },
+            { id: 36, name: "Speedboat", price: 150000, icon: "🛥️", category: "Vehicles" },
+            { id: 37, name: "Class A Motorhome", price: 200000, icon: "🚐", category: "Vehicles" },
+            { id: 38, name: "Monster Truck", price: 250000, icon: "🚚", category: "Vehicles" },
+            { id: 39, name: "Commercial Helicopter", price: 2000000, icon: "🚁", category: "Vehicles" },
+            { id: 40, name: "Private Jet", price: 25000000, icon: "✈️", category: "Vehicles" },
+            { id: 41, name: "Superyacht", price: 150000000, icon: "🚢", category: "Vehicles" },
+            { id: 42, name: "Submarine", price: 30000000, icon: "🤿", category: "Vehicles" },
+            { id: 43, name: "Formula 1 Car", price: 15000000, icon: "🏎️", category: "Vehicles" },
+
+            // Real Estate
+            { id: 44, name: "Tiny Home", price: 60000, icon: "🏠", category: "Real Estate" },
+            { id: 45, name: "Suburban Family House", price: 400000, icon: "🏡", category: "Real Estate" },
+            { id: 46, name: "NYC Apartment", price: 1500000, icon: "🏢", category: "Real Estate" },
+            { id: 47, name: "Beverly Hills Mansion", price: 20000000, icon: "🏰", category: "Real Estate" },
+            { id: 48, name: "Private Tropical Island", price: 35000000, icon: "🏝️", category: "Real Estate" },
+            { id: 49, name: "French Castle", price: 12000000, icon: "🏰", category: "Real Estate" },
+            { id: 50, name: "Downtown Skyscraper", price: 300000000, icon: "🏙️", category: "Real Estate" },
+            { id: 51, name: "Shopping Mall", price: 80000000, icon: "🏬", category: "Real Estate" },
+            { id: 52, name: "Luxury Resort", price: 120000000, icon: "🏨", category: "Real Estate" },
+            { id: 53, name: "Farmland (100 Acres)", price: 1000000, icon: "🌾", category: "Real Estate" },
+
+            // Luxury & Collectibles
+            { id: 54, name: "Rolex Watch", price: 15000, icon: "⌚", category: "Luxury" },
+            { id: 55, name: "Diamond Ring", price: 25000, icon: "💍", category: "Luxury" },
+            { id: 56, name: "Hermès Birkin Bag", price: 30000, icon: "👜", category: "Luxury" },
+            { id: 57, name: "Gold Bar (1kg)", price: 65000, icon: "🪙", category: "Luxury" },
+            { id: 58, name: "Charizard Holographic Card", price: 250000, icon: "🃏", category: "Luxury" },
+            { id: 59, name: "Rare Picasso Painting", price: 50000000, icon: "🎨", category: "Luxury" },
+            { id: 60, name: "Mona Lisa", price: 860000000, icon: "🖼️", category: "Luxury" },
+            { id: 61, name: "T-Rex Skeleton Fossil", price: 12000000, icon: "🦴", category: "Luxury" },
+            { id: 62, name: "Authentic Suit of Armor", price: 45000, icon: "🛡️", category: "Luxury" },
+            { id: 63, name: "Grand Piano", price: 80000, icon: "🎹", category: "Luxury" },
+
+            // Businesses & Investments
+            { id: 64, name: "Local Coffee Shop", price: 250000, icon: "☕", category: "Business" },
+            { id: 65, name: "Fast Food Franchise", price: 1500000, icon: "🍟", category: "Business" },
+            { id: 66, name: "Gas Station", price: 3000000, icon: "⛽", category: "Business" },
+            { id: 67, name: "NBA Sports Team", price: 3000000000, icon: "🏀", category: "Business" },
+            { id: 68, name: "Premier League Soccer Club", price: 4000000000, icon: "⚽", category: "Business" },
+            { id: 69, name: "Major Tech Startup", price: 500000000, icon: "🚀", category: "Business" },
+            { id: 70, name: "Hollywood Movie Production", price: 200000000, icon: "🎬", category: "Business" },
+            { id: 71, name: "Cruise Ship Company", price: 1000000000, icon: "🚢", category: "Business" },
+
+            // Unique / Wild Purchases
+            { id: 72, name: "Trip to Space (Virgin Galactic)", price: 450000, icon: "🚀", category: "Wild" },
+            { id: 73, name: "Super Bowl Commercial (30 sec)", price: 7000000, icon: "📺", category: "Wild" },
+            { id: 74, name: "Rocket Launch (SpaceX Falcon 9)", price: 67000000, icon: "🌌", category: "Wild" },
+            { id: 75, name: "Build a Theme Park", price: 1000000000, icon: "🎡", category: "Wild" },
+            { id: 76, name: "Buy a Social Media Platform", price: 44000000000, icon: "🌐", category: "Wild" },
+            { id: 77, name: "Pet Tiger", price: 8000, icon: "🐅", category: "Wild" },
+            { id: 78, name: "Racehorse", price: 100000, icon: "🐎", category: "Wild" },
+            { id: 79, name: "Private Jet Fuel (1 Year)", price: 500000, icon: "⛽", category: "Wild" },
+            { id: 80, name: "Personal Security Team (1 Year)", price: 1000000, icon: "🕵️", category: "Wild" },
+            { id: 81, name: "Private Concert by Pop Star", price: 2000000, icon: "🎤", category: "Wild" },
+            
+            // Add extra everyday / misc items to surpass 100
+            { id: 82, name: "Electric Guitar", price: 1200, icon: "🎸", category: "Everyday" },
+            { id: 83, name: "Treadmill", price: 800, icon: "🏃", category: "Everyday" },
+            { id: 84, name: "Kayak", price: 400, icon: "🚣", category: "Everyday" },
+            { id: 85, name: "Camping Gear Set", price: 500, icon: "🏕️", category: "Everyday" },
+            { id: 86, name: "Pool Table", price: 2000, icon: "🎱", category: "Everyday" },
+            { id: 87, name: "Hot Tub", price: 6000, icon: "♨️", category: "Everyday" },
+            { id: 88, name: "Sauna", price: 5000, icon: "🧖", category: "Everyday" },
+            { id: 89, name: "Solar Panel System", price: 20000, icon: "☀️", category: "Everyday" },
+            { id: 90, name: "Robot Vacuum", price: 400, icon: "🧹", category: "Tech" },
+            { id: 91, name: "Smart Refrigerator", price: 2500, icon: "🧊", category: "Tech" },
+            { id: 92, name: "Drone Racing Rig", price: 1500, icon: "🚁", category: "Tech" },
+            { id: 93, name: "Vintage Wine Bottle", price: 5000, icon: "🍷", category: "Luxury" },
+            { id: 94, name: "Luxury Watch Winder", price: 1200, icon: "⏱️", category: "Luxury" },
+            { id: 95, name: "Custom Suit", price: 3000, icon: "👔", category: "Luxury" },
+            { id: 96, name: "Jet Ski", price: 12000, icon: "🌊", category: "Vehicles" },
+            { id: 97, name: "Snowmobile", price: 10000, icon: "❄️", category: "Vehicles" },
+            { id: 98, name: "Golf Cart", price: 8000, icon: "⛳", category: "Vehicles" },
+            { id: 99, name: "Hovercraft", price: 45000, icon: "🚤", category: "Vehicles" },
+            { id: 100, name: "Private Island Villa Rental (1 Night)", price: 10000, icon: "🏝️", category: "Real Estate" },
+            { id: 101, name: "Log Cabin", price: 250000, icon: "🪵", category: "Real Estate" },
+            { id: 102, name: "Penthouse Suite", price: 10000000, icon: "🏙️", category: "Real Estate" },
+            { id: 103, name: "Bowling Alley", price: 2000000, icon: "🎳", category: "Business" },
+            { id: 104, name: "Movie Theater Chain", price: 500000000, icon: "🍿", category: "Business" },
+            { id: 105, name: "Space Suit", price: 12000000, icon: "👨‍🚀", category: "Wild" }
+        ];
+
+        // Track items bought
+        const inventory = {};
+        items.forEach(i => inventory[i.id] = 0);
+
+        const balanceEl = document.getElementById("balance");
+        const gridEl = document.getElementById("items-grid");
+        const filtersEl = document.getElementById("filters");
+
+        // Format Currency
+        function formatMoney(num) {
+            return num.toLocaleString('en-US');
+        }
+
+        // Render Filters
+        const categories = ["All", ...new Set(items.map(i => i.category))];
+        let currentCategory = "All";
+
+        categories.forEach(cat => {
+            const btn = document.createElement("button");
+            btn.className = `filter-btn ${cat === 'All' ? 'active' : ''}`;
+            btn.innerText = cat;
+            btn.onclick = () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = cat;
+                renderItems();
+            };
+            filtersEl.appendChild(btn);
+        });
+
+        // Buy & Sell Functions
+        function buyItem(id) {
+            const item = items.find(i => i.id === id);
+            if (money >= item.price) {
+                money -= item.price;
+                inventory[id]++;
+                updateUI();
+            }
+        }
+
+        function sellItem(id) {
+            const item = items.find(i => i.id === id);
+            if (inventory[id] > 0) {
+                money += item.price;
+                inventory[id]--;
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            balanceEl.innerText = formatMoney(money);
+
+            items.forEach(item => {
+                const countEl = document.getElementById(`count-${item.id}`);
+                const buyBtn = document.getElementById(`buy-${item.id}`);
+                const sellBtn = document.getElementById(`sell-${item.id}`);
+
+                if (countEl) countEl.innerText = inventory[item.id];
+                if (buyBtn) buyBtn.disabled = money < item.price;
+                if (sellBtn) sellBtn.disabled = inventory[item.id] <= 0;
+            });
+        }
+
+        // Render Cards
+        function renderItems() {
+            gridEl.innerHTML = "";
+            const filtered = currentCategory === "All" 
+                ? items 
+                : items.filter(i => i.category === currentCategory);
+
+            filtered.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `
+                    <div class="icon">${item.icon}</div>
+                    <h3>${item.name}</h3>
+                    <div class="price">$${formatMoney(item.price)}</div>
+                    <div class="controls">
+                        <button id="sell-${item.id}" class="btn btn-sell" onclick="sellItem(${item.id})" ${inventory[item.id] <= 0 ? 'disabled' : ''}>Sell</button>
+                        <button id="buy-${item.id}" class="btn btn-buy" onclick="buyItem(${item.id})" ${money < item.price ? 'disabled' : ''}>Buy</button>
+                        <div class="count">Owned: <span id="count-${item.id}">${inventory[item.id]}</span></div>
+                    </div>
+                `;
+                gridEl.appendChild(card);
+            });
+        }
+
+        // Initial setup
+        renderItems();
+    </script>
+</body>
+</html>
